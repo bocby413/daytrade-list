@@ -61,7 +61,8 @@ const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;
 $('day').textContent=md(D.target);$('built').textContent=' 產生時間 '+D.built+'。';
 $('yr').textContent=D.built.slice(0,4);
 const a=D.quote['上市'],b=D.quote['上櫃'];
-if(a!==b){$('late').hidden=false;$('late').textContent=`資料還沒到齊：上市是 ${md(a)} 收盤，上櫃是 ${md(b)} 收盤。官方晚一點才會更新，晚上再看比較準。`}
+if(a!==b){$('late').hidden=false;$('late').textContent=`資料還沒到齊：上市是 ${md(a)} 收盤，上櫃是 ${md(b)} 收盤。官方晚一點才會更新，等一下再看比較準。`}
+else if(D.pub&&D.pub<a){$('late').hidden=false;$('late').textContent=`處置股公告目前到 ${md(D.pub)} 為止。${md(a)} 若有新公布的處置股，官方晚上才會放出來，還沒算進來。`}
 const now=new Date(Date.now()+288e5).toISOString().slice(0,10);
 if(now>D.target){$('late').hidden=false;$('late').textContent=`這是 ${md(D.target)} 的舊清單，還沒更新，請不要拿來挑今天以後的股票。`}
 const steps=[

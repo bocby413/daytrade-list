@@ -5,9 +5,10 @@ on:
     branches: [main]
     paths: [build.py, template.html, .github/workflows/update.yml]
   schedule:              # UTC 時間，台灣 = UTC + 8
-    - cron: "7 14 * * 1-5"   # 台灣 22:07
-    - cron: "37 15 * * 1-5"  # 台灣 23:37 補跑
-    - cron: "37 23 * * 0-4"  # 台灣週一到週五 07:37 開盤前補跑
+    - cron: "7 9 * * 1-5"    # 台灣 17:07 收盤資料到齊
+    - cron: "7 11 * * 1-5"   # 台灣 19:07 補新公布的處置股
+    - cron: "7 13 * * 1-5"   # 台灣 21:07 再補一次
+    - cron: "37 23 * * 0-4"  # 台灣週一到週五 07:37 開盤前最後確認
 permissions:
   contents: write
   pages: write
