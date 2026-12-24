@@ -22,6 +22,15 @@ SRC = {
     "p_pun": (P + "/bulletin/disposal_information/disposal_information_result.php?l=zh-tw&o=data", "處置起訖時間"),
     "p_nt": (P + "/bulletin/warning_information/trading_warning_note_result.php?l=zh-tw&o=data", None),
 }
+# 產業別（只影響族群分類，抓不到時清單照樣更新）
+IND_SRC = [("https://mopsfin.twse.com.tw/opendata/t187ap03_L.csv", "產業別"),
+           ("https://mopsfin.twse.com.tw/opendata/t187ap03_O.csv", "產業別")]
+IND = {"01": "水泥", "02": "食品", "03": "塑膠", "04": "紡織", "05": "電機機械", "06": "電器電纜", "08": "玻璃陶瓷",
+       "09": "造紙", "10": "鋼鐵", "11": "橡膠", "12": "汽車", "14": "建材營造", "15": "航運", "16": "觀光餐旅",
+       "17": "金融保險", "18": "貿易百貨", "20": "其他", "21": "化學", "22": "生技醫療", "23": "油電燃氣",
+       "24": "半導體", "25": "電腦週邊", "26": "光電", "27": "通信網路", "28": "電子零組件", "29": "電子通路",
+       "30": "資訊服務", "31": "其他電子", "32": "文化創意", "33": "農業科技", "35": "綠能環保", "36": "數位雲端",
+       "37": "運動休閒", "38": "居家生活"}
 MUST_HAVE = {"t_day": 800, "t_dt": 800, "p_day": 600, "p_dt": 500, "t_hol": 5}  # 少於此筆數視為抓壞
 
 
@@ -43,6 +52,16 @@ def fetch(src):
             if i == 2:
                 raise
             time.sleep(3)
+
+
+def industries():
+    out = {}
+    for src in IND_SRC:
+        try:
+            out.update({r["公司代號"].strip(): IND.get(r["產業別"].strip(), "其他") for r in fetch(src)})
+        except Exception as e:
+            print("產業別抓不到：", src[0], e)
+    return out
 
 
 def roc(s):
@@ -75,7 +94,9 @@ def next_trading_day(d, closed):
 
 def main():
     with ThreadPoolExecutor(6) as ex:
+        ind = ex.submit(industries)
         raw = dict(zip(SRC, ex.map(fetch, SRC.values())))
+        ind = ind.result()
     for k, n in MUST_HAVE.items():
         if len(raw[k]) < n:
             sys.exit(f"資料不完整：{k} 只有 {len(raw[k])} 筆，不更新網頁")
@@ -135,7 +156,7 @@ def main():
             ban = "不開放現股當沖"
         rows.append([code, name.strip(), mkt, c, round((chg or 0) / prev * 100, 2) if prev else 0,
                      round((h - l) / prev * 100, 2) if prev else 0, int(vol // 1000), ban, warn.get(code, ""),
-                     "" if ban else nosell.get(code, "")])
+                     "" if ban else nosell.get(code, ""), ind.get(code, "未分類")])
 
     for r in raw["t_day"]:
         add("上市", r["證券代號"], r["證券名稱"], r["開盤價"], r["最高價"], r["最低價"],

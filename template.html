@@ -33,8 +33,14 @@ th[aria-sort] button{color:var(--key);font-weight:700}
 .code{color:var(--sub);font-size:14px;margin-left:6px}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .tag{display:inline-block;font-size:12px;background:var(--warnbg);color:var(--warn);border-radius:4px;padding:1px 6px;margin-left:6px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.bar button,select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+.bar button[aria-pressed=true],#copy{background:var(--key);border-color:var(--key);color:var(--card)}
+td input[type=checkbox],th input[type=checkbox]{width:20px;height:20px;margin:0 8px 0 0;accent-color:var(--key);vertical-align:middle}
+.nar{display:none}
+.hint{color:var(--sub);font-size:14px;margin:0 0 12px}
 footer{color:var(--sub);font-size:14px}footer a{color:var(--key)}
-@media(max-width:520px){h1{font-size:24px}.code{display:block;margin:0}table{font-size:14px}th,td{padding:8px 3px}th button{font-size:13px}.box{padding:14px 12px}input[type=number]{width:56px;padding:6px 4px}.funnel{gap:10px 8px}.mk{display:none}}
+@media(max-width:520px){h1{font-size:24px}.code{display:block;margin:0}table{font-size:14px}th,td{padding:8px 3px}th button{font-size:13px}.box{padding:14px 12px}input[type=number]{width:56px;padding:6px 4px}.funnel{gap:10px 8px}.mk,.wide{display:none}.nar{display:block;font-size:13px}.be{white-space:normal;width:52px}.bar button{padding:5px 8px}}
 </style></head><body><main>
 <h1><span id="day"></span> 當沖清單</h1>
 <p class="sub">先刪掉不能沖、沒量、沒波動的，剩下的才給你看。</p>
@@ -42,18 +48,23 @@ footer{color:var(--sub);font-size:14px}footer a{color:var(--key)}
 <section class="box"><div class="funnel" id="funnel"></div></section>
 <section class="box"><label for="q">查一檔股票為什麼沒在清單裡</label>
 <input id="q" placeholder="輸入代號或名稱，例如 2330" autocomplete="off"><p id="ans" role="status"></p></section>
-<section class="box"><h2>剩下 <span id="cnt"></span> 檔</h2><div class="scroll"><table>
+<section class="box"><h2>剩下 <span id="cnt"></span> 檔</h2>
+<div class="bar" id="grp" role="group" aria-label="族群"></div>
+<div class="bar"><label for="disc">手續費</label><input type="number" id="disc" min="0" max="10" step="0.1"><span>折</span></div>
+<p class="hint">回本：用收盤價進場，至少要跳幾檔才不賠。含買賣手續費和當沖稅 0.15%，沒算滑價和券商最低手續費。</p>
+<div class="bar"><button id="copy"></button><select id="fmt" aria-label="複製格式"><option value="n">一行一檔</option><option value="t">TradingView 格式</option></select><span id="done" role="status"></span></div>
+<div class="scroll"><table>
 <thead><tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div><p id="none" hidden>沒有股票符合，把上面的條件放寬一點。</p></section>
 <footer><p>這是依公開數據和你設定的條件做的篩選結果，不是買賣建議。「注意累計」代表已多次被列為注意股，可能接近處置標準。能否當沖以券商當日公告為準。</p>
 <p>資料來源：金融監督管理委員會證券期貨局、臺灣證券交易所、證券櫃檯買賣中心，<span id="yr"></span> 年。<span id="built"></span></p>
-<details><summary>資料名稱與授權</summary><p>個股日成交資訊、上市股票現股當沖交易標的資訊、暫停先賣後買當日沖銷交易標的預告表、集中市場處置有價證券資訊、集中市場當日公布注意累計次數可能達處置標準資訊、有價證券集中交易市場開（休）市日期、上櫃股票收盤行情、上櫃股票現股當沖交易標的資訊、上櫃暫停先賣後買當日沖銷交易標的預告表、上櫃處置有價證券資訊、上櫃公布注意累計次數異常資訊。</p>
+<details><summary>資料名稱與授權</summary><p>個股日成交資訊、上市股票現股當沖交易標的資訊、暫停先賣後買當日沖銷交易標的預告表、集中市場處置有價證券資訊、集中市場當日公布注意累計次數可能達處置標準資訊、有價證券集中交易市場開（休）市日期、上櫃股票收盤行情、上櫃股票現股當沖交易標的資訊、上櫃暫停先賣後買當日沖銷交易標的預告表、上櫃處置有價證券資訊、上櫃公布注意累計次數異常資訊、上市公司基本資料、上櫃公司基本資料。</p>
 <p>此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。<a href="https://data.gov.tw/license">政府資料開放授權條款</a>。本站已將原始資料篩選、計算後呈現。</p></details></footer>
 </main>
 <script id="d" type="application/json">__DATA__</script>
 <script>
 const D=JSON.parse(document.getElementById('d').textContent),$=i=>document.getElementById(i);
-const R=D.rows.map(r=>({code:r[0],name:r[1],mkt:r[2],close:r[3],chg:r[4],amp:r[5],vol:r[6],ban:r[7],warn:r[8],ns:r[9]}));
-const DEF={long:true,short:true,vol:5000,amp:5,lo:30,hi:120};let S={...DEF},sort=['amp',-1];
+const R=D.rows.map(r=>({code:r[0],name:r[1],mkt:r[2],close:r[3],chg:r[4],amp:r[5],vol:r[6],ban:r[7],warn:r[8],ns:r[9],ind:r[10]}));
+const DEF={long:true,short:true,vol:5000,amp:5,lo:30,hi:120,disc:6};let S={...DEF},sort=['amp',-1];
 try{S={...DEF,...JSON.parse(localStorage.getItem('dt')||'{}')}}catch(e){}
 const md=s=>{const[y,m,d]=s.split('-').map(Number);return `${m}/${d}（${'日一二三四五六'[new Date(y,m-1,d).getDay()]}）`};
 const f=n=>n.toLocaleString('zh-TW'),pc=n=>(n>0?'+':'')+n.toFixed(2)+'%';
@@ -77,20 +88,39 @@ const F=$('funnel');[['篩選','head'],['刪掉','head n'],['剩下','head n']].
 steps.forEach(s=>{const d=el('div',s.t+' ');(s.c||[]).forEach(([k,t])=>{const l=el('label',null,'ck'),x=el('input');x.type='checkbox';x.checked=S[k];x.onchange=()=>{S[k]=x.checked;save();draw()};l.append(x,t);d.append(l)});(s.k||[]).forEach((k,i)=>{if(i)d.append(' 到 ');const n=el('input');n.type='number';n.min=0;n.step=k==='amp'?.5:1;n.value=S[k];n.setAttribute('aria-label',label[k]);
  n.oninput=()=>{if(n.value==='')return;S[k]=+n.value;save();draw()};d.append(n)});if(s.u)d.append(' '+s.u);
  s.cut=el('div','','n cut');s.left=el('div','','n');F.append(d,s.cut,s.left)});
-const cols=[['code','股票'],['close','收盤'],['chg','漲跌'],['amp','振幅'],['vol','張數']];
-cols.forEach(([k,t])=>{const h=el('th'),x=el('button',t);x.onclick=()=>{sort=[k,sort[0]===k?-sort[1]:(k==='code'?1:-1)];draw()};h.append(x);h.dataset.k=k;$('hd').append(h)});
+const cols=[['code','股票'],['close','收盤'],['chg','漲跌'],['amp','振幅'],['vol','張數'],['be','回本']];
+let grp='',shown=[],pass=[];const pick=new Set();
+const all=el('input');all.type='checkbox';all.setAttribute('aria-label','全選');all.onchange=()=>{shown.forEach(r=>all.checked?pick.add(r.code):pick.delete(r.code));draw()};
+// 以分為單位算，避免小數誤差；跌的時候剛好在級距邊界要用下面那一級
+const tick=(p,up)=>{const q=up?p:p-1;return q<1000?1:q<5000?5:q<10000?10:q<50000?50:q<100000?100:500};
+function even(close,up){const c=.001425*S.disc/10,x=1-c-.0015,y=1+c,p0=Math.round(close*100);let p=p0,n=0;
+ while(n<500&&(up?p*x<p0*y:p0*x<p*y)){p+=up?tick(p,true):-tick(p,false);n++}return n}
+$('disc').value=S.disc;$('disc').oninput=e=>{const v=e.target.value;if(v===''||v<0||v>10)return;S.disc=+v;save();draw()};
+$('copy').onclick=async()=>{const L=pass.filter(r=>pick.has(r.code)),C=L.length?L:shown,tv=$('fmt').value==='t';
+ const s=C.map(r=>tv?(r.mkt==='上市'?'TWSE:':'TPEX:')+r.code:r.code).join(tv?',':'\n');let ok=true;
+ try{await navigator.clipboard.writeText(s)}catch(e){const t=el('textarea',s);document.body.append(t);t.select();ok=document.execCommand('copy');t.remove()}
+ $('done').textContent=ok?`已複製 ${C.length} 檔`:'複製失敗，請再按一次'};
+cols.forEach(([k,t])=>{const h=el('th'),x=el('button',t);x.onclick=()=>{sort=[k,sort[0]===k?-sort[1]:(k==='code'?1:-1)];draw()};if(k==='code')h.append(all);h.append(x);h.dataset.k=k;if(k==='chg')h.className='wide';$('hd').append(h)});
 function look(){const q=$('q').value.trim();if(!q){$('ans').textContent='';return}
  const r=R.find(r=>r.code===q||r.name===q)||(q.length>1&&!/^\d+$/.test(q)?R.find(r=>r.name.includes(q)):null);
  if(!r){$('ans').textContent='找不到這檔。只收上市櫃普通股，當天沒成交的也不會列。';return}
  const w=steps.filter(s=>!s.ok(r)).map(s=>s.why(r));$('ans').textContent=`${r.name} ${r.code}：`+(w.length?w.join('、')+'。':'有在清單裡。')}
 $('q').oninput=look;
 function draw(){let L=R;steps.forEach(s=>{const n=L.filter(s.ok);s.cut.textContent='−'+f(L.length-n.length);s.left.textContent=f(n.length);L=n});
+ pass=L;R.forEach(r=>{r.be=even(r.close,true);r.bs=even(r.close,false)});
+ const G={};L.forEach(r=>G[r.ind]=(G[r.ind]||0)+1);if(!G[grp])grp='';
+ $('grp').replaceChildren(...[['','全部',L.length],...Object.entries(G).sort((x,y)=>y[1]-x[1]).map(([g,n])=>[g,g,n])].map(([g,t,n])=>{const b=el('button',`${t} ${n}`);b.setAttribute('aria-pressed',g===grp);b.onclick=()=>{grp=g;draw()};return b}));
+ if(grp)L=L.filter(r=>r.ind===grp);
  const[k,d]=sort;L=[...L].sort((x,y)=>(x[k]>y[k]?1:x[k]<y[k]?-1:0)*d);
+ shown=L;const np=pass.filter(r=>pick.has(r.code)).length;$('done').textContent='';
+ $('copy').textContent=np?`複製勾選的 ${np} 檔代號`:`複製這 ${L.length} 檔代號`;$('copy').disabled=!np&&!L.length;
+ all.checked=L.length>0&&L.every(r=>pick.has(r.code));
  document.querySelectorAll('th').forEach(h=>h.dataset.k===k?h.setAttribute('aria-sort',d>0?'ascending':'descending'):h.removeAttribute('aria-sort'));
  $('cnt').textContent=f(L.length);$('none').hidden=L.length>0;
- $('tb').replaceChildren(...L.map(r=>{const t=el('tr'),c=el('td',r.name);c.append(el('span',r.code,'code'));c.lastChild.append(el('span',' '+r.mkt,'mk'));
+ $('tb').replaceChildren(...L.map(r=>{const t=el('tr'),c=el('td'),x=el('input');x.type='checkbox';x.checked=pick.has(r.code);x.setAttribute('aria-label','勾選 '+r.name);x.onchange=()=>{x.checked?pick.add(r.code):pick.delete(r.code);draw()};c.append(x,r.name,el('span',r.code,'code'));c.lastChild.append(el('span',' '+r.mkt+' '+r.ind,'mk'));
   if(r.ns){const g=el('span','只能先買後賣','tag');g.title=r.ns;c.append(g)}
   if(r.warn){const g=el('span','注意累計','tag');g.title=r.warn;c.append(g)}
-  t.append(c,el('td',r.close.toFixed(2)),el('td',pc(r.chg),r.chg>0?'up':r.chg<0?'dn':''),el('td',r.amp.toFixed(2)+'%'),el('td',f(r.vol)));return t}));look()}
+  const cc=r.chg>0?'up':r.chg<0?'dn':'',pr=el('td',r.close.toFixed(2));pr.append(el('span',pc(r.chg),'nar '+cc));
+  t.append(c,pr,el('td',pc(r.chg),'wide '+cc),el('td',r.amp.toFixed(2)+'%'),el('td',f(r.vol)),el('td',r.ns||r.be===r.bs?r.be+' 檔':`多 ${r.be}／空 ${r.bs}`,'be'));return t}));look()}
 draw();
 </script></body></html>
