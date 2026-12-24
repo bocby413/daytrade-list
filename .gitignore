@@ -2,3 +2,5 @@ index.html
 index.tmp
 __pycache__/
 _site/
+k/
+cron/

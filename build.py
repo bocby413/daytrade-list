@@ -81,6 +81,50 @@ def num(s):
         return None
 
 
+HIST = HERE / "hist"  # 每天一檔：t=上市 p=上櫃；欄位 代號,開,高,低,收,漲跌,張數
+KEEP = 60             # K 線圖最多畫幾天
+
+
+def bar(code, o, h, l, c, chg, vol):
+    """清理一筆日行情；不是普通股或當天沒成交就回傳 None"""
+    if not is_stock(code):
+        return None
+    o, h, l, c, chg, vol = map(num, (o, h, l, c, chg, vol))
+    if None in (h, l, c) or not vol:
+        return None
+    return [code, o or c, h, l, c, chg or 0, int(vol // 1000)]
+
+
+def t_bar(r):
+    return bar(r["證券代號"], r["開盤價"], r["最高價"], r["最低價"], r["收盤價"], r["漲跌價差"], r["成交股數"])
+
+
+def p_bar(r):
+    return bar(r["代號"], r["開盤"], r["最高"], r["最低"], r["收盤"], r["漲跌"], r["成交股數"])
+
+
+def save_day(mk, d, bars):
+    HIST.mkdir(exist_ok=True)
+    lines = [",".join([b[0]] + [f"{x:.2f}".rstrip("0").rstrip(".") for x in b[1:6]] + [str(b[6])]) for b in bars if b]
+    (HIST / f"{mk}{d.isoformat()}.csv").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def build_charts():
+    """把每天的檔案轉成每檔股票一個 k/代號.json，點開時才下載"""
+    out = HERE / "k"
+    out.mkdir(exist_ok=True)
+    per = {}
+    for mk in "tp":
+        for f in sorted(HIST.glob(mk + "*.csv"))[-KEEP:]:
+            for line in f.read_text(encoding="utf-8").split():
+                code, *v = line.split(",")
+                per.setdefault(code, []).append([f.stem[1:]] + [float(x) for x in v[:5]] + [int(v[5])])
+    for code, b in per.items():
+        b.sort()
+        (out / f"{code}.json").write_text(json.dumps(b, separators=(",", ":")), encoding="utf-8")
+    return len(per)
+
+
 def is_stock(code):
     return bool(re.fullmatch(r"[1-9]\d{3}", code))  # 只留普通股，排除 ETF、權證、可轉債
 
@@ -164,6 +208,10 @@ def main():
     for r in raw["p_day"]:
         add("上櫃", r["代號"], r["名稱"], r["開盤"], r["最高"], r["最低"],
             r["收盤"], r["漲跌"], r["成交股數"])
+
+    save_day("t", quote["上市"], map(t_bar, raw["t_day"]))
+    save_day("p", quote["上櫃"], map(p_bar, raw["p_day"]))
+    print("K 線檔數", build_charts())
 
     # 處置、注意公告最新到哪一天（當天的公告晚上才會出來）
     pub = [roc(r["公布日期"]) for k in ("t_pun", "p_pun") for r in raw[k]] + [roc(r["資料日期"]) for r in raw["p_nt"]]
